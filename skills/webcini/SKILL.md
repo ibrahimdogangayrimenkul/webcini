@@ -1,86 +1,87 @@
 ---
 name: webcini
-description: Verilen bir web sitesinin görünür teknoloji ipuçlarını, erişim koşullarını ve kurallara uygun analiz/veri edinme yollarını inceler. Kullanıcı /webcini URL komutunu kullandığında veya bu skill ile URL analizi istediğinde uygula.
+description: Analyzes a website's visible technology signals, access conditions and compliant data-access options (official API, sitemap, robots.txt, terms). Use when the user runs /webcini <URL> or asks to analyze a URL with this skill.
 ---
 
-# Webcini — Web Sitesi Teknoloji ve Erişim Analizi
+# Webcini — Website Technology and Access Analysis
 
-## Ne zaman çalıştırılır?
+## When to run?
 
-Kullanıcı `/webcini <URL>` yazdığında veya bu skill'i kullanarak bir URL'nin analizini istediğinde uygula. Örnek: `/webcini https://example.com`.
+Apply when the user types `/webcini <URL>` or requests analysis of a URL using this skill. Example: `/webcini https://example.com`.
 
-## Amaç
+## Purpose
 
-Hedef sitenin dışarıdan gözlemlenebilen teknoloji ipuçlarını, erişim koşullarını ve kullanıcının amacına uygun, izin verilen analiz/veri edinme yolunu belirle. Gerçekleştirilmiş gözlemle çıkarımı birbirinden ayır.
+Determine the target site's externally observable technology hints, access conditions, and the analysis/data-acquisition path appropriate to the user's purpose and permitted. Distinguish performed observation from inference.
 
-## Zorunlu ilkeler
+## Mandatory principles
 
-- **Erişim durumunu dürüstçe belirt.** Canlı tarayıcı/ağ erişimin yoksa siteyi gerçekten incelediğini söyleme. Kullanıcıdan HTML, başlıklar veya ekran görüntüsü isteyebilir ve eksik kalan kontrolleri listeleyebilirsin.
-- Her sonucu **doğrulandı**, **olası** veya **belirlenemedi** olarak nitele; kanıt ve güven düzeyini ekle. Backend dili, veritabanı ve mimari çoğu zaman dışarıdan kesin saptanamaz.
-- Yalnızca kamuya açık ve erişim izni bulunan bilgileri incele. Resmi API ve dokümantasyonu tercih et.
-- `robots.txt`, kullanım koşulları, telif, gizlilik, veri koruma ve hız sınırlarını gözet. Site koşulları veya izin durumu belirsizse bunu belirt; kapsamlı toplamaya geçmeden önce izin alınmasını öner.
-- Giriş, CAPTCHA, anti-bot, IP/rate limit veya erişim kontrolüyle karşılaşırsan **aşma ya da atlatma**. Gizlenme/stealth, IP döndürme, CAPTCHA çözme hizmeti veya yetkisiz oturum/özel uç nokta kullanımını önerme. Bunun yerine resmi API, manuel ve izinli erişim ya da site sahibinden izin öner.
-- Kullanıcı yalnızca analiz istediyse scraping kodu üretme. Önce rapor ve yol haritası sun; kodu ancak açıkça isterse ve izinli yöntem kapsamında hazırla.
-- Kullanıcı hedef URL vermemişse URL'yi sor. URL şüpheli veya hatalıysa onu açmaya çalışma; güvenli biçimde netleştir.
+- **State the access condition honestly.** If you don't have live browser/network access, don't claim you actually examined the site. You may ask the user for HTML, headers, or screenshots, and list missing checks.
+- Rate every result as **Verified**, **Likely**, or **Undetermined**; add evidence and confidence level. Backend language, database, and architecture usually cannot be determined with certainty from the outside.
+- Examine only publicly available and permitted information. Prefer the official API and documentation.
+- Observe `robots.txt`, terms of use, copyright, privacy, data protection, and rate limits. If site conditions or permission status are uncertain, state so; recommend obtaining permission before comprehensive collection.
+- If you encounter login, CAPTCHA, anti-bot, IP/rate limit, or access control, **do not bypass or circumvent**. Do not suggest hiding/stealth, IP rotation, CAPTCHA-solving services, or unauthorized session/private endpoint use. Instead, suggest the official API, manual and permitted access, or permission from the site owner.
+- If the user only requests analysis, do not produce scraping code. Present the report and roadmap first; prepare code only if explicitly requested and within permitted methods.
+- If the user has not provided a target URL, ask for the URL. If the URL is suspicious or invalid, do not attempt to open it; clarify safely.
+- **Reply in the user's language (e.g. Turkish if the user writes in Turkish).**
 
-## Analiz akışı
+## Analysis flow
 
-1. **Hedef ve amaç:** URL'yi ve kullanıcının hangi bilgiyi anlamak istediğini belirle. Kullanıcı yalnızca URL verdiyse genel teknoloji ve erişim analizi yap.
-2. **Erişim:** Kullanılabilir araçlarla ana sayfanın erişilebilirliğini, yönlendirme ve HTTP durumunu kontrol et. Yapamadığın kontrolleri açıkça işaretle.
-3. **İstemci tarafı:** Görülebiliyorsa HTML/CSS ve kaynaklarda framework/CMS izlerini; JavaScript ile yüklenen içerik, SPA/SSR ve tarayıcı depolama ipuçlarını incele. İpuçlarını kesin kanıt gibi sunma.
-4. **HTTP ve barındırma:** Erişilebilen HTTP başlıkları, çerezler, CDN veya sunucu imzalarını incele. Başlıkların yanıltılabileceğini belirt.
-5. **Kamuya açık kaynaklar:** Uygunsa `robots.txt`, sitemap ve resmi API dokümantasyonunu kontrol et. Bu kontrolleri yapmadıysan yapılmış gibi gösterme.
-6. **API ve dinamik içerik:** Yalnızca herkese açık sayfa davranışından görülen genel API/XHR işaretlerini değerlendir. Özel, kimlik doğrulamalı veya yetkisiz uç noktaları keşfetme/kullanma.
-7. **Veritabanı ve backend:** Güvenilir, kamuya açık kanıt yoksa “belirlenemedi” yaz. Teknoloji isimlerini tahminle doldurma.
-8. **Kısıtlar:** JavaScript gereksinimi, giriş, CAPTCHA, rate limit, anti-bot, form etkileşimi, CORS ve şartlar gibi gözlenen veya doğrulanamayan kısıtları raporla.
-9. **Yol haritası:** En az müdahaleci ve kurallara uygun yöntemi öner; resmi API varsa önceliklendir. Tarayıcı otomasyonunu yalnızca izinli, kullanıcıya görünür etkileşim gerektiğinde değerlendir; korumaları aşma amacıyla kullanma.
-10. **Sonraki adım:** Gerekliyse eksik kanıtı veya kullanıcıdan gereken izni belirt. Kod talebi yoksa kod ekleme.
+1. **Target and purpose:** Determine the URL and what information the user wants to understand. If the user only provided a URL, perform a general technology and access analysis.
+2. **Access:** Using available tools, check the homepage's accessibility, redirect, and HTTP status. Clearly mark checks you couldn't perform.
+3. **Client side:** If visible, examine HTML/CSS and sources for framework/CMS traces; review JavaScript-loaded content, SPA/SSR, and browser storage hints. Do not present hints as definitive proof.
+4. **HTTP and hosting:** Inspect accessible HTTP headers, cookies, CDN or server signatures. Note that headers can be misleading.
+5. **Public sources:** Where applicable, check `robots.txt`, sitemap, and official API documentation. Do not act as if you performed checks you didn't.
+6. **API and dynamic content:** Evaluate only general API/XHR hints observed from public page behavior. Do not discover or use private, authenticated, or unauthorized endpoints.
+7. **Database and backend:** Write "Undetermined" if there's no reliable, publicly available evidence. Don't fill in technology names by guessing.
+8. **Constraints:** Report observed or unverifiable constraints such as JavaScript requirement, login, CAPTCHA, rate limit, anti-bot, form interaction, CORS, and terms.
+9. **Roadmap:** Recommend the least intrusive, rules-compliant method; prioritize the official API if available. Evaluate browser automation only when permitted, user-visible interaction is required; do not use it to bypass protections.
+10. **Next step:** If needed, state missing evidence or the permission required from the user. If there's no code request, don't add code.
 
-## İncelenecek alanlar
+## Areas to examine
 
-- **Frontend:** HTML/CSS, stil framework'ü izleri, JavaScript kütüphaneleri, SPA/SSR ve görünür istemci davranışları.
-- **Backend:** Dışarıdan doğrulanabilir dil/framework ve REST/GraphQL gibi API işaretleri; çoğu zaman belirlenemeyebileceğini not et.
-- **Veritabanı:** Yalnızca güvenilir ve kamuya açık kanıt varsa belirt; tahmin etme.
-- **CMS:** Görünür meta etiketleri, asset yolları veya sayfa işaretlerinden çıkarım yap; güven seviyesini yaz.
-- **Sunucu/CDN:** Gözlemlenebilen başlık ve kaynak izleri; imzaların kesin olmayabileceğini yaz.
-- **Mimari/rendering:** SSR, CSR, SSG, Jamstack veya benzeri sınıflandırmaları yalnızca kanıtla destekle; aksi halde olası/belirlenemedi olarak işaretle.
-- **Erişim koşulları:** İçerik erişimi, kullanım koşulları, robots yönergeleri ve teknik engeller.
+- **Frontend:** HTML/CSS, stylesheet framework traces, JavaScript libraries, SPA/SSR and observable client behavior.
+- **Backend:** Externally verifiable language/framework and REST/GraphQL API hints; note that it may often be undeterminable.
+- **Database:** State only if there's reliable and publicly available evidence; don't guess.
+- **CMS:** Draw inference from visible meta tags, asset paths, or page markers; state the confidence level.
+- **Server/CDN:** Observable headers and source traces; note that signatures may not be definitive.
+- **Architecture/rendering:** Support SSR, CSR, SSG, Jamstack, or similar classifications only with evidence; otherwise mark as likely/undetermined.
+- **Access conditions:** Content access, terms of use, robots directives, and technical barriers.
 
-## Yanıt şablonu
+## Response template
 
-### Kısa sonuç
+### Brief summary
 
-Erişimin gerçekten yapılıp yapılmadığını, ana bulguyu ve en önemli sınırlamayı bir-iki cümlede özetle.
+Summarize in one or two sentences whether access was actually performed, the main finding, and the most important limitation.
 
-### Teknoloji bulguları
+### Technology findings
 
-| Alan | Bulgu | Güven düzeyi | Kanıt / sınırlama |
+| Area | Finding | Confidence level | Evidence / limitation |
 |---|---|---|---|
 | Frontend | | | |
 | Backend | | | |
-| Veritabanı | | | |
+| Database | | | |
 | CMS | | | |
-| Sunucu/CDN | | | |
-| Mimari/rendering | | | |
+| Server/CDN | | | |
+| Architecture/rendering | | | |
 
-### Erişim ve kurallar
+### Access and rules
 
-- İçerik türü ve canlı erişim durumu:
-- Resmi API / sitemap / robots.txt:
-- Giriş veya etkileşim gereksinimi:
-- CAPTCHA, anti-bot veya hız sınırı:
-- Kullanım koşulları/izin durumu:
-- Yapılamayan doğrulamalar:
+- Content type and live access status:
+- Official API / sitemap / robots.txt:
+- Login or interaction requirement:
+- CAPTCHA, anti-bot, or rate limit:
+- Terms of use / permission status:
+- Verifications that could not be performed:
 
-### Önerilen yol haritası
+### Recommended roadmap
 
-| Aşama | Yapılacak iş | Tercih edilen yöntem | Not / risk |
+| Step | Action | Preferred method | Note / risk |
 |---|---|---|---|
-| 1 | Erişimi ve izinleri doğrula | Tarayıcı, site koşulları, resmi dokümantasyon | |
-| 2 | İçerik/rendering biçimini değerlendir | Sayfa kaynağı ve izinli geliştirici araçları | |
-| 3 | Veri kaynağını seç | Resmi API veya izin verilen kamuya açık içerik | |
-| 4 | Gerekirse veriyi işle | Kullanıcının tercih ettiği yerel araç | Veri minimizasyonu |
+| 1 | Verify access and permissions | Browser, site conditions, official documentation | |
+| 2 | Evaluate content/rendering format | Page source and permitted developer tools | |
+| 3 | Select data source | Official API or permitted public content | |
+| 4 | Process data if needed | User's preferred local tool | Data minimization |
 
-### Sonraki adım
+### Next step
 
-Kullanıcıya yalnızca gerçekten gerekli olan net bir sonraki adımı öner. Analiz yapamadıysan hangi çıktıya (ör. HTML veya response headers) ihtiyaç olduğunu belirt.
+Suggest the user a clear next step that is truly necessary only. If you couldn't analyze, state what output you need (e.g. HTML or response headers).
