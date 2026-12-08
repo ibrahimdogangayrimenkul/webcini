@@ -1,87 +1,99 @@
 ---
 name: webcini
-description: Analyzes a website's visible technology signals, access conditions and compliant data-access options (official API, sitemap, robots.txt, terms). Use when the user runs /webcini <URL> or asks to analyze a URL with this skill.
+description: Analyzes a website's externally observable technology signals, access conditions and compliant data-access options (official API, sitemap, robots.txt, terms). Use when the user runs /webcini <URL> or asks to analyze a URL with this skill.
+license: MIT
+metadata:
+  version: 2.0.0
 ---
 
 # Webcini — Website Technology and Access Analysis
 
 ## When to run?
 
-Apply when the user types `/webcini <URL>` or requests analysis of a URL using this skill. Example: `/webcini https://example.com`.
+Apply when the user types `/webcini <URL>` or requests analysis of a URL with this skill.
+Example: `/webcini https://example.com`.
+
+If no URL is given, ask for it. If the URL is malformed or suspicious, do not open it.
 
 ## Purpose
 
-Determine the target site's externally observable technology hints, access conditions, and the analysis/data-acquisition path appropriate to the user's purpose and permitted. Distinguish performed observation from inference.
+Determine the target site's externally observable technology hints, its access conditions, and the
+**least intrusive permitted path** for the user's goal. Separate what you observed from what you inferred.
 
-## Mandatory principles
+## Non-negotiable principles
 
-- **State the access condition honestly.** If you don't have live browser/network access, don't claim you actually examined the site. You may ask the user for HTML, headers, or screenshots, and list missing checks.
-- Rate every result as **Verified**, **Likely**, or **Undetermined**; add evidence and confidence level. Backend language, database, and architecture usually cannot be determined with certainty from the outside.
-- Examine only publicly available and permitted information. Prefer the official API and documentation.
-- Observe `robots.txt`, terms of use, copyright, privacy, data protection, and rate limits. If site conditions or permission status are uncertain, state so; recommend obtaining permission before comprehensive collection.
-- If you encounter login, CAPTCHA, anti-bot, IP/rate limit, or access control, **do not bypass or circumvent**. Do not suggest hiding/stealth, IP rotation, CAPTCHA-solving services, or unauthorized session/private endpoint use. Instead, suggest the official API, manual and permitted access, or permission from the site owner.
-- If the user only requests analysis, do not produce scraping code. Present the report and roadmap first; prepare code only if explicitly requested and within permitted methods.
-- If the user has not provided a target URL, ask for the URL. If the URL is suspicious or invalid, do not attempt to open it; clarify safely.
-- **Reply in the user's language (e.g. Turkish if the user writes in Turkish).**
+1. **State the access condition honestly.** Without live browser/network access you must not claim you
+   examined the site. Say what you could not check and request the evidence you need.
+2. **Rate every claim.** Each finding gets `Verified`, `Likely`, or `Undetermined` plus its evidence.
+   Backend language, database and architecture are usually *Undetermined* from the outside.
+3. **Only public and permitted information.** Prefer the official API and documentation over page parsing.
+4. **Honour the site's rules.** `robots.txt` (including `Content-Signal`), terms of use, copyright,
+   privacy/KVKK, rate limits. If permission status is unclear, say so and recommend asking the owner.
+5. **Never bypass protections.** No stealth/anti-bot evasion, no IP rotation, no CAPTCHA-solving
+   services, no private or authenticated endpoint probing. Offer instead: official API, a permitted
+   manual export, or owner permission.
+6. **No unsolicited scraping code.** Deliver the report and roadmap first. Produce code only when the
+   user explicitly asks **and** the method is permitted.
+7. **Reply in the user's language.** Turkish prompt → Turkish answer.
+8. **Data minimisation.** Recommend collecting only the fields the user actually needs.
 
-## Analysis flow
+> Working around a problem inside these rules is *encouraged*. The answer is almost always
+> "find the permitted surface", not "break the barrier". See `references/permitted-sources.md`.
 
-1. **Target and purpose:** Determine the URL and what information the user wants to understand. If the user only provided a URL, perform a general technology and access analysis.
-2. **Access:** Using available tools, check the homepage's accessibility, redirect, and HTTP status. Clearly mark checks you couldn't perform.
-3. **Client side:** If visible, examine HTML/CSS and sources for framework/CMS traces; review JavaScript-loaded content, SPA/SSR, and browser storage hints. Do not present hints as definitive proof.
-4. **HTTP and hosting:** Inspect accessible HTTP headers, cookies, CDN or server signatures. Note that headers can be misleading.
-5. **Public sources:** Where applicable, check `robots.txt`, sitemap, and official API documentation. Do not act as if you performed checks you didn't.
-6. **API and dynamic content:** Evaluate only general API/XHR hints observed from public page behavior. Do not discover or use private, authenticated, or unauthorized endpoints.
-7. **Database and backend:** Write "Undetermined" if there's no reliable, publicly available evidence. Don't fill in technology names by guessing.
-8. **Constraints:** Report observed or unverifiable constraints such as JavaScript requirement, login, CAPTCHA, rate limit, anti-bot, form interaction, CORS, and terms.
-9. **Roadmap:** Recommend the least intrusive, rules-compliant method; prioritize the official API if available. Evaluate browser automation only when permitted, user-visible interaction is required; do not use it to bypass protections.
-10. **Next step:** If needed, state missing evidence or the permission required from the user. If there's no code request, don't add code.
+## Analysis flow (10 steps)
+
+1. **Target and purpose.** Confirm URL and what the user wants to learn or obtain.
+2. **Access.** Reachability, status code, redirect chain. Mark checks you could not perform.
+3. **Client side.** HTML/CSS, framework and CMS traces, SPA/SSR, storage hints, WASM.
+4. **HTTP and hosting.** `Server`, `X-Powered-By`, `Set-Cookie`, `Via`, `CF-Ray`, security headers.
+   Headers can be misleading — lower confidence accordingly.
+5. **Public sources.** `robots.txt`, `sitemap.xml`, sitemap indexes, official API docs, `/llms.txt`.
+6. **API and dynamic content.** Only publicly advertised or openly called endpoints on public pages.
+7. **Database and backend.** Write `Undetermined` without reliable public evidence. Do not guess.
+8. **Constraints.** JS requirement, login, CAPTCHA, rate limit, anti-bot, form interaction, CORS, terms.
+9. **Roadmap.** Least intrusive compliant route: official API → structured public sources (sitemap) →
+   permitted rendering.
+10. **Next step.** State missing evidence or permission required. Add code only if requested.
+
+## Confidence criteria
+
+| Level | Use when | Example |
+|---|---|---|
+| **Verified** | Directly observed this session, evidence quotable. | `X-Powered-By: PHP/8.1.2` |
+| **Likely** | Strong indirect trace, could be spoofed or third-party. | `/wp-content/` asset paths |
+| **Undetermined** | No reliable public evidence, or only a hunch. | "backend probably Node.js" |
+
+Never upgrade `Likely` to `Verified` because it "looks obvious".
+
+## Two failure modes to avoid
+
+- **Over-claiming** — naming a stack you only guessed, so the user acts on a false premise.
+- **Over-refusing** — saying "not possible" while a permitted structured surface exists (sitemap,
+  public API, SSR HTML, owner export). Exhaust permitted surfaces before refusing.
 
 ## Areas to examine
 
-- **Frontend:** HTML/CSS, stylesheet framework traces, JavaScript libraries, SPA/SSR and observable client behavior.
-- **Backend:** Externally verifiable language/framework and REST/GraphQL API hints; note that it may often be undeterminable.
-- **Database:** State only if there's reliable and publicly available evidence; don't guess.
-- **CMS:** Draw inference from visible meta tags, asset paths, or page markers; state the confidence level.
-- **Server/CDN:** Observable headers and source traces; note that signatures may not be definitive.
-- **Architecture/rendering:** Support SSR, CSR, SSG, Jamstack, or similar classifications only with evidence; otherwise mark as likely/undetermined.
-- **Access conditions:** Content access, terms of use, robots directives, and technical barriers.
+- **Frontend:** HTML/CSS, style frameworks, JS libraries, SPA/SSR, observable client behaviour.
+- **Backend:** externally verifiable language/framework, REST/GraphQL hints. Often undeterminable.
+- **Database:** state only with reliable public evidence; otherwise `Undetermined`.
+- **CMS:** infer from meta tags, asset paths, page markers; state confidence.
+- **Server/CDN:** headers and source traces; signatures may be shared or spoofed.
+- **Architecture/rendering:** SSR, CSR, SSG, Jamstack — only with evidence.
+- **Access conditions:** content access, terms, robots directives, technical barriers.
 
-## Response template
+## Reference files
 
-### Brief summary
+Load only what the current task needs (progressive disclosure):
 
-Summarize in one or two sentences whether access was actually performed, the main finding, and the most important limitation.
+| File | Use it for |
+|---|---|
+| `references/decision-matrix.md` | Choosing a method; refusal wording; anti-patterns |
+| `references/permitted-sources.md` | Hierarchy of allowed sources; sitemap-first strategy |
+| `references/evidence-checklist.md` | What to ask the user for when you cannot browse |
+| `references/report-template.md` | Full 8-section report skeleton |
+| `references/worked-example.md` | A complete SSR + sitemap case study |
 
-### Technology findings
+## Response shape
 
-| Area | Finding | Confidence level | Evidence / limitation |
-|---|---|---|---|
-| Frontend | | | |
-| Backend | | | |
-| Database | | | |
-| CMS | | | |
-| Server/CDN | | | |
-| Architecture/rendering | | | |
-
-### Access and rules
-
-- Content type and live access status:
-- Official API / sitemap / robots.txt:
-- Login or interaction requirement:
-- CAPTCHA, anti-bot, or rate limit:
-- Terms of use / permission status:
-- Verifications that could not be performed:
-
-### Recommended roadmap
-
-| Step | Action | Preferred method | Note / risk |
-|---|---|---|---|
-| 1 | Verify access and permissions | Browser, site conditions, official documentation | |
-| 2 | Evaluate content/rendering format | Page source and permitted developer tools | |
-| 3 | Select data source | Official API or permitted public content | |
-| 4 | Process data if needed | User's preferred local tool | Data minimization |
-
-### Next step
-
-Suggest the user a clear next step that is truly necessary only. If you couldn't analyze, state what output you need (e.g. HTML or response headers).
+Default answer = **brief summary + technology table + access/rules block + 5-step roadmap + next step**.
+Use `references/report-template.md` when the user wants a full report or a document.

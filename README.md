@@ -26,6 +26,65 @@ Skill file: [`skills/webcini/SKILL.md`](skills/webcini/SKILL.md)
 
 Skill folder paths vary by tool. Check your tool's current skill instructions before adding the file.
 
+## What's new in v2
+
+- **Permitted-source hierarchy** — official API → sitemap → server-rendered HTML → permitted rendering →
+  owner authorisation. Stops the two classic failures: over-claiming and over-refusing.
+- **Decision matrix** with triage chain, refusal wording and a hard anti-pattern list.
+- **Evidence collector script** — `skills/webcini/scripts/collect-evidence.mjs` turns guesses into
+  verifiable facts (headers, robots rules, sitemap volume, rendering type) without any circumvention.
+- **Confidence criteria** with concrete tests for `Verified` / `Likely` / `Undetermined`.
+- **Evidence checklist** — exactly what to ask the user when the AI has no live browser.
+- **Full report template** and a **worked example** showing a "seemingly impossible" site solved
+  through a sitemap alone.
+
+See [`CHANGELOG.md`](CHANGELOG.md) for the full list.
+
+## Repository layout
+
+```
+skills/webcini/
+├── SKILL.md                     # main skill — entry point
+├── references/
+│   ├── permitted-sources.md     # hierarchy of allowed access levels
+│   ├── decision-matrix.md       # method selection, refusals, anti-patterns
+│   ├── evidence-checklist.md    # what to ask the user when you cannot browse
+│   ├── report-template.md       # 8-section deliverable skeleton
+│   └── worked-example.md        # SSR + 12k-URL sitemap case study
+└── scripts/
+    └── collect-evidence.mjs     # local, robots-aware evidence collector
+```
+
+## Quick start with the evidence script
+
+```bash
+node skills/webcini/scripts/collect-evidence.mjs https://example.com
+```
+
+Sample output:
+
+```
+Access: HTTP 200 | 412530 bytes | 951 ms
+Rendering: SSR / server-rendered (Verified) - large HTML with content
+robots.txt: 35 rules
+  target path allowed: YES
+  crawl-delay: none
+  Content-Signal: search=yes,ai-train=no,use=reference
+  sitemaps declared: 2
+  - https://example.com/sitemap.xml -> 9 URLs
+  - https://example.com/sitemap-content.xml -> 12480 URLs
+
+Signals:
+  [backend] PHP/8.1.2 - X-Powered-By: PHP/8.1.2 (Verified)
+  [server] Cloudflare - CF-Ray: ... (Verified)
+
+Obstacles: Content-Signal: ai-train=no - reference use only
+VERDICT: PERMITTED - server-rendered, Level 3 (plain HTTP GET)
+```
+
+The script only performs `GET` requests, respects `Crawl-delay`, reads only `Sitemap:` lines declared
+in `robots.txt`, and never executes JavaScript, rotates IPs, or touches `Disallow`ed paths.
+
 ## Safe and responsible use
 
 Webcini aims to analyze only publicly available and permitted information. Comply with `robots.txt`, terms of use, copyright, privacy, and rate limits. The skill does not provide instructions for bypassing CAPTCHA, anti-bot, authentication, or rate limit mechanisms. Where possible, use the official API or permission obtained from the site owner.

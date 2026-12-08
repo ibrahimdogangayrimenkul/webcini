@@ -24,6 +24,60 @@ Skill dosyası: [`skills/webcini/SKILL.md`](skills/webcini/SKILL.md)
 
 Araçlara göre skill klasör yolları değişebilir. Dosyayı eklemeden önce kullandığınız aracın güncel skill yönergelerini kontrol edin.
 
+## v2'de yeni olanlar
+
+- **İzinli kaynak hiyerarşisi** — resmi API → sitemap → sunucu tarafında render edilmiş HTML → izinli
+  render → sahip izni. İki klasik hatayı engeller: aşırı iddia ve aşırı ret.
+- **Karar matrisi** — triyaj zinciri, ret cümleleri ve net anti-pattern listesi.
+- **Kanıt toplayıcı betik** — `skills/webcini/scripts/collect-evidence.mjs` tahmini doğrulanabilir
+  gerçeğe çevirir (başlıklar, robots kuralları, sitemap hacmi, render türü); hiçbir atlatma içermez.
+- **Güven ölçütleri** — `Doğrulandı` / `Olası` / `Belirlenemedi` için somut testler.
+- **Kanıt kontrol listesi** — AI'ın canlı tarayıcısı yokken kullanıcıdan tam olarak ne istenmeli.
+- **Tam rapor şablonu** ve **örnek vaka** — "imkânsız görünen" sitenin yalnızca sitemap ile çözümü.
+
+Tam liste: [`CHANGELOG.md`](CHANGELOG.md)
+
+## Depo yapısı
+
+```
+skills/webcini/
+├── SKILL.md                     # ana skill — giriş noktası
+├── references/
+│   ├── permitted-sources.md     # izinli erişim seviyeleri
+│   ├── decision-matrix.md       # yöntem seçimi, retler, anti-pattern'ler
+│   ├── evidence-checklist.md    # kullanıcıdan istenecek kanıtlar
+│   ├── report-template.md       # 8 bölümlü rapor iskeleti
+│   └── worked-example.md        # SSR + 12 bin URL sitemap vakası
+└── scripts/
+    └── collect-evidence.mjs     # yerel, robots'a uyan kanıt toplayıcı
+```
+
+## Kanıt betiği ile hızlı başlangıç
+
+```bash
+node skills/webcini/scripts/collect-evidence.mjs https://example.com
+```
+
+Örnek çıktı:
+
+```
+Access: HTTP 200 | 412530 bytes | 951 ms
+Rendering: SSR / server-rendered (Verified) - large HTML with content
+robots.txt: 35 rules
+  target path allowed: YES
+  crawl-delay: none
+  Content-Signal: search=yes,ai-train=no,use=reference
+  sitemaps declared: 2
+  - https://example.com/sitemap.xml -> 9 URLs
+  - https://example.com/sitemap-content.xml -> 12480 URLs
+
+Obstacles: Content-Signal: ai-train=no - reference use only
+VERDICT: PERMITTED - server-rendered, Level 3 (plain HTTP GET)
+```
+
+Betik yalnızca `GET` isteği yapar, `Crawl-delay`'e uyar, sadece `robots.txt` içinde bildirilen
+`Sitemap:` satırlarını okur; JavaScript çalıştırmaz, IP döndürmez, `Disallow` edilmiş yollara dokunmaz.
+
 ## Güvenli ve sorumlu kullanım
 
 Webcini yalnızca herkese açık ve erişim izni bulunan bilgilerin analizini hedefler. `robots.txt`, kullanım koşulları, telif, gizlilik ve hız sınırlarına uyun. Skill; CAPTCHA, anti-bot, kimlik doğrulama veya rate limit mekanizmalarını aşmaya yönelik talimat vermez. Mümkün olduğunda resmi API veya site sahibinden alınmış izin kullanın.
